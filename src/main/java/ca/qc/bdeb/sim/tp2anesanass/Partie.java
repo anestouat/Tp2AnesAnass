@@ -15,7 +15,10 @@ import java.util.ArrayList;
 public class Partie {
     public static final double LARGEUR_NIVEAU = 8 * MainJavaFX.LARGEUR;
     private static final double LARGEUR_BARRE_VIE = 150;
+    private static final double DUREE_FIN_PARTIE = 3;
     private boolean enPause = false;
+    private boolean perdue = false;
+    private double tempsDepuisDefaite = 0;
     private boolean modeDebug = false;
 
     private final Gontrand gontrand = new Gontrand();
@@ -31,6 +34,9 @@ public class Partie {
         return 0.75 + 1 / Math.sqrt(numeroNiveau);
     }
 
+    public boolean estTerminee() {
+        return perdue && tempsDepuisDefaite >= DUREE_FIN_PARTIE;
+    }
 
 
 
@@ -41,6 +47,11 @@ public class Partie {
         if (enPause) {
             return;
         }
+        if (perdue) {
+            tempsDepuisDefaite += deltaTemps;
+            return;
+        }
+
 
         gontrand.update(deltaTemps);
         gontrand.garderDansLaZone(camera.getX(), LARGEUR_NIVEAU);
@@ -84,6 +95,27 @@ public class Partie {
             tempsAvantProchainGroupe = intervalleEntreGroupes();
         }
     }
+    private void gererCollisions() {
+        poissons.removeIf(poisson -> estToucheParUnProjectile(poisson));
+
+        for (PoissonEnnemi poisson : poissons) {
+            if (!gontrand.estInvincible() && gontrand.enCollisionAvec(poisson)) {
+                gontrand.perdreVie();
+                if (gontrand.getVies() <= 0) {
+                    perdue = true;
+                }
+            }
+        }
+    }
+
+    private boolean estToucheParUnProjectile(PoissonEnnemi poisson) {
+        for (Projectile projectile : projectiles) {
+            if (projectile.enCollisionAvec(poisson)) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     private ArrayList<ObjetDuJeu> objetsAvecCollisions() {
         ArrayList<ObjetDuJeu> objets = new ArrayList<>();
@@ -107,9 +139,10 @@ public class Partie {
         if (modeDebug) {
             dessinerDebug(context);
         }
-
-
         dessinerBarreDeVie(context);
+        if (perdue) {
+            dessinerTexteAuCentre(context, "FIN DE PARTIE", Color.DARKRED);
+        }
         if (enPause) {
 
             context.setFill(Color.rgb(0, 0, 0, 0.5));
