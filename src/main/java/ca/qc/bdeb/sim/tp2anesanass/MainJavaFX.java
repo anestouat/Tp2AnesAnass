@@ -15,6 +15,7 @@ public class MainJavaFX extends Application {
     public void start(Stage stage) {
         stage.setTitle("Gontrand le Flétan");
         System.out.println();
+        System.out.println("Anes");
         stage.getIcons().add(new Image("gontrand.png"));
         stage.setResizable(false);
         stage.setScene(new Scene(new Pane(), LARGEUR, HAUTEUR));
