@@ -15,6 +15,8 @@ import java.util.ArrayList;
 public class Partie {
     public static final double LARGEUR_NIVEAU = 8 * MainJavaFX.LARGEUR;
     private static final double LARGEUR_BARRE_VIE = 150;
+    private boolean enPause = false;
+    private boolean modeDebug = false;
 
     private final Gontrand gontrand = new Gontrand();
     private final ArrayList<PoissonEnnemi> poissons = new ArrayList<>();
@@ -29,7 +31,17 @@ public class Partie {
         return 0.75 + 1 / Math.sqrt(numeroNiveau);
     }
 
+
+
+
     public void update(double deltaTemps) {
+
+        gererTouchesSpeciales();
+
+        if (enPause) {
+            return;
+        }
+
         gontrand.update(deltaTemps);
         gontrand.garderDansLaZone(camera.getX(), LARGEUR_NIVEAU);
         camera.suivre(gontrand);
@@ -49,6 +61,14 @@ public class Partie {
 
         poissons.removeIf(poisson -> camera.estHorsEcran(poisson));
         projectiles.removeIf(projectile -> camera.estHorsEcran(projectile));
+    }
+    private void gererTouchesSpeciales() {
+        if (Input.vientDEtreAppuyee(KeyCode.P)) {
+            enPause = !enPause;
+        }
+        if (Input.vientDEtreAppuyee(KeyCode.D)) {
+            modeDebug = !modeDebug;
+        }
     }
 
     private void faireApparaitrePoissons(double deltaTemps) {
@@ -74,14 +94,28 @@ public class Partie {
     }
 
     public void draw(GraphicsContext context) {
+
         context.setFill(couleurFond);
         context.fillRect(0, 0, MainJavaFX.LARGEUR, MainJavaFX.HAUTEUR);
+
 
         for (ObjetDuJeu objet : objetsAvecCollisions()) {
             objet.draw(context, camera);
         }
 
+
+        if (modeDebug) {
+            dessinerDebug(context);
+        }
+
+
         dessinerBarreDeVie(context);
+        if (enPause) {
+
+            context.setFill(Color.rgb(0, 0, 0, 0.5));
+            context.fillRect(0, 0, MainJavaFX.LARGEUR, MainJavaFX.HAUTEUR);
+            dessinerTexteAuCentre(context, "PAUSE", Color.WHITE);
+        }
     }
 
     private void dessinerBarreDeVie(GraphicsContext context) {
@@ -99,4 +133,34 @@ public class Partie {
         double largeurIcone = icone.getWidth() / icone.getHeight() * hauteurIcone;
         context.drawImage(icone, x + LARGEUR_BARRE_VIE + 10, y - 3, largeurIcone, hauteurIcone);
     }
+    private void dessinerTexteAuCentre(GraphicsContext context, String texte, Color couleur) {
+        context.setFill(couleur);
+        context.setFont(Font.font(50));
+        context.setTextAlign(TextAlignment.CENTER);
+        context.setTextBaseline(VPos.CENTER);
+        context.fillText(texte, MainJavaFX.LARGEUR / 2, MainJavaFX.HAUTEUR / 2);
+    }
+
+
+    private void dessinerDebug(GraphicsContext context) {
+        for (ObjetDuJeu objet : objetsAvecCollisions()) {
+            objet.drawDebug(context, camera);
+        }
+
+
+        double xLigne = MainJavaFX.LARGEUR / 5;
+        context.setStroke(Color.YELLOW);
+        context.strokeLine(xLigne, 0, xLigne, MainJavaFX.HAUTEUR);
+
+
+        double pourcentage = gontrand.getGauche() / LARGEUR_NIVEAU * 100;
+        context.setFill(Color.WHITE);
+        context.setFont(Font.font(13));
+        context.setTextAlign(TextAlignment.LEFT);
+        context.setTextBaseline(VPos.TOP);
+        context.fillText("Poissons : " + poissons.size(), 10, 40);
+        context.fillText("Projectiles : " + projectiles.size(), 10, 56);
+        context.fillText(String.format("Position : %.1f %%", pourcentage), 10, 72);
+    }
+
 }
