@@ -4,7 +4,7 @@ import javafx.geometry.Point2D;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
 import javafx.scene.input.KeyCode;
-
+import java.util.ArrayList;
 
 public class Gontrand extends ObjetDuJeu {
     public static final int VIES_MAX = 4;
@@ -13,14 +13,15 @@ public class Gontrand extends ObjetDuJeu {
     private static final double VITESSE_MAX = 300;        // px/s
     private static final double DUREE_INVINCIBLE = 2;     // secondes
     private static final double DUREE_CLIGNOTEMENT = 0.25;
-
+    private static final double DELAI_ENTRE_TIRS = 0.5;
     private static final Image IMAGE_NORMALE = new Image("gontrand.png");
     private static final Image IMAGE_AVANCE = new Image("gontrand-avant.png");
     private static final Image IMAGE_OUTCH = new Image("gontrand-outch.png");
 
     private int vies = VIES_MAX;
-    private double tempsDepuisDernierCoup = DUREE_INVINCIBLE; // pas invincible au départ
-
+    private double tempsDepuisDernierCoup = DUREE_INVINCIBLE;
+    private double tempsDepuisDernierTir = DELAI_ENTRE_TIRS;
+    private TypeProjectile typeProjectile = TypeProjectile.ETOILE;
     public Gontrand() {
         super(Point2D.ZERO, new Point2D(LARGEUR, HAUTEUR), IMAGE_NORMALE);
         recommencerAGauche();
@@ -46,7 +47,7 @@ public class Gontrand extends ObjetDuJeu {
                 Math.clamp(velocite.getY(), -VITESSE_MAX, VITESSE_MAX));
 
         tempsDepuisDernierCoup += deltaTemps;
-
+        tempsDepuisDernierTir += deltaTemps;
         choisirImage();
     }
 
@@ -122,5 +123,23 @@ public class Gontrand extends ObjetDuJeu {
 
     public int getVies() {
         return vies;
+    }
+
+
+    public boolean peutTirer() {
+        return tempsDepuisDernierTir >= DELAI_ENTRE_TIRS;
+    }
+
+    public ArrayList<Projectile> tirer() {
+        tempsDepuisDernierTir = 0;
+        return typeProjectile.creer(getCentre());
+    }
+
+    public TypeProjectile getTypeProjectile() {
+        return typeProjectile;
+    }
+
+    public void setTypeProjectile(TypeProjectile typeProjectile) {
+        this.typeProjectile = typeProjectile;
     }
 }
