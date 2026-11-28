@@ -117,6 +117,13 @@ public class Partie {
             modeDebug = !modeDebug;
         }
 
+        if (Input.vientDEtreAppuyee(KeyCode.Q)) {
+            gontrand.setTypeProjectile(TypeProjectile.ETOILE);
+        }
+        if (Input.vientDEtreAppuyee(KeyCode.W)) {
+            gontrand.setTypeProjectile(TypeProjectile.HIPPOCAMPES);
+        }
+
         if (Input.vientDEtreAppuyee(KeyCode.R) && !perdue) {
             gontrand.remettreToutesLesVies();
         }
