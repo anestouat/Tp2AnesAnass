@@ -27,7 +27,7 @@ tasks.withType<JavaCompile> {
 
 application {
     mainModule.set("ca.qc.bdeb.sim.tp2anesanass")
-    mainClass.set("ca.qc.bdeb.sim.tp2anesanass.HelloApplication")
+    mainClass.set("ca.qc.bdeb.sim.tp2anesanass.MainJavaFX")
 }
 
 javafx {

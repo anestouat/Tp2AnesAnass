@@ -1,6 +1,5 @@
 package ca.qc.bdeb.sim.tp2anesanass;
 
-
 import javafx.geometry.Point2D;
 import javafx.geometry.VPos;
 import javafx.scene.canvas.GraphicsContext;
@@ -14,21 +13,53 @@ import java.util.ArrayList;
 
 public class Partie {
     public static final double LARGEUR_NIVEAU = 8 * MainJavaFX.LARGEUR;
-    private static final double LARGEUR_BARRE_VIE = 150;
+
+    private static final double DUREE_TEXTE_NIVEAU = 4;
     private static final double DUREE_FIN_PARTIE = 3;
-    private boolean enPause = false;
-    private boolean perdue = false;
-    private double tempsDepuisDefaite = 0;
-    private boolean modeDebug = false;
+    private static final double LARGEUR_BARRE_VIE = 150;
 
     private final Gontrand gontrand = new Gontrand();
     private final ArrayList<PoissonEnnemi> poissons = new ArrayList<>();
     private final ArrayList<Projectile> projectiles = new ArrayList<>();
-    private Camera camera = new Camera();
+    private final ArrayList<Decor> decors = new ArrayList<>();
+    private Camera camera;
 
-    private int numeroNiveau = 1;
-    private Color couleurFond = Color.hsb(Hasard.entre(190, 270), 0.84, 1.0);
-    private double tempsAvantProchainGroupe = intervalleEntreGroupes();
+    private int numeroNiveau;
+    private Color couleurFond;
+    private double tempsDansLeNiveau;
+    private double tempsAvantProchainGroupe;
+
+    private boolean perdue = false;
+    private double tempsDepuisDefaite = 0;
+    private boolean enPause = false;
+    private boolean modeDebug = false;
+
+    public Partie() {
+        commencerNiveau(1);
+    }
+
+    private void commencerNiveau(int numero) {
+        numeroNiveau = numero;
+        tempsDansLeNiveau = 0;
+        tempsAvantProchainGroupe = intervalleEntreGroupes();
+
+        couleurFond = Color.hsb(Hasard.entre(190, 270), 0.84, 1.0);
+        camera = new Camera();
+        poissons.clear();
+        projectiles.clear();
+        creerDecors();
+
+        gontrand.recommencerAGauche();
+    }
+
+    private void creerDecors() {
+        decors.clear();
+        double x = 0;
+        while (x < LARGEUR_NIVEAU) {
+            decors.add(new Decor(x));
+            x += Decor.LARGEUR + Hasard.entre(50, 100);
+        }
+    }
 
     private double intervalleEntreGroupes() {
         return 0.75 + 1 / Math.sqrt(numeroNiveau);
@@ -38,10 +69,7 @@ public class Partie {
         return perdue && tempsDepuisDefaite >= DUREE_FIN_PARTIE;
     }
 
-
-
     public void update(double deltaTemps) {
-
         gererTouchesSpeciales();
 
         if (enPause) {
@@ -52,9 +80,14 @@ public class Partie {
             return;
         }
 
+        tempsDansLeNiveau += deltaTemps;
 
         gontrand.update(deltaTemps);
         gontrand.garderDansLaZone(camera.getX(), LARGEUR_NIVEAU);
+        if (gontrand.getDroite() >= LARGEUR_NIVEAU) {
+            commencerNiveau(numeroNiveau + 1);
+            return;
+        }
         camera.suivre(gontrand);
 
         if (Input.isKeyPressed(KeyCode.SPACE) && gontrand.peutTirer()) {
@@ -70,15 +103,25 @@ public class Partie {
             projectile.update(deltaTemps);
         }
 
+        gererCollisions();
+
         poissons.removeIf(poisson -> camera.estHorsEcran(poisson));
         projectiles.removeIf(projectile -> camera.estHorsEcran(projectile));
     }
+
     private void gererTouchesSpeciales() {
         if (Input.vientDEtreAppuyee(KeyCode.P)) {
             enPause = !enPause;
         }
         if (Input.vientDEtreAppuyee(KeyCode.D)) {
             modeDebug = !modeDebug;
+        }
+
+        if (Input.vientDEtreAppuyee(KeyCode.R) && !perdue) {
+            gontrand.remettreToutesLesVies();
+        }
+        if (Input.vientDEtreAppuyee(KeyCode.T) && !perdue) {
+            commencerNiveau(numeroNiveau + 1);
         }
     }
 
@@ -95,6 +138,7 @@ public class Partie {
             tempsAvantProchainGroupe = intervalleEntreGroupes();
         }
     }
+
     private void gererCollisions() {
         poissons.removeIf(poisson -> estToucheParUnProjectile(poisson));
 
@@ -126,25 +170,28 @@ public class Partie {
     }
 
     public void draw(GraphicsContext context) {
-
         context.setFill(couleurFond);
         context.fillRect(0, 0, MainJavaFX.LARGEUR, MainJavaFX.HAUTEUR);
 
-
+        for (Decor decor : decors) {
+            decor.draw(context, camera);
+        }
         for (ObjetDuJeu objet : objetsAvecCollisions()) {
             objet.draw(context, camera);
         }
 
-
         if (modeDebug) {
             dessinerDebug(context);
         }
+
         dessinerBarreDeVie(context);
+        if (tempsDansLeNiveau < DUREE_TEXTE_NIVEAU) {
+            dessinerTexteAuCentre(context, "NIVEAU " + numeroNiveau, Color.WHITE);
+        }
         if (perdue) {
             dessinerTexteAuCentre(context, "FIN DE PARTIE", Color.DARKRED);
         }
         if (enPause) {
-
             context.setFill(Color.rgb(0, 0, 0, 0.5));
             context.fillRect(0, 0, MainJavaFX.LARGEUR, MainJavaFX.HAUTEUR);
             dessinerTexteAuCentre(context, "PAUSE", Color.WHITE);
@@ -166,6 +213,7 @@ public class Partie {
         double largeurIcone = icone.getWidth() / icone.getHeight() * hauteurIcone;
         context.drawImage(icone, x + LARGEUR_BARRE_VIE + 10, y - 3, largeurIcone, hauteurIcone);
     }
+
     private void dessinerTexteAuCentre(GraphicsContext context, String texte, Color couleur) {
         context.setFill(couleur);
         context.setFont(Font.font(50));
@@ -174,17 +222,14 @@ public class Partie {
         context.fillText(texte, MainJavaFX.LARGEUR / 2, MainJavaFX.HAUTEUR / 2);
     }
 
-
     private void dessinerDebug(GraphicsContext context) {
         for (ObjetDuJeu objet : objetsAvecCollisions()) {
             objet.drawDebug(context, camera);
         }
 
-
         double xLigne = MainJavaFX.LARGEUR / 5;
         context.setStroke(Color.YELLOW);
         context.strokeLine(xLigne, 0, xLigne, MainJavaFX.HAUTEUR);
-
 
         double pourcentage = gontrand.getGauche() / LARGEUR_NIVEAU * 100;
         context.setFill(Color.WHITE);
@@ -195,5 +240,4 @@ public class Partie {
         context.fillText("Projectiles : " + projectiles.size(), 10, 56);
         context.fillText(String.format("Position : %.1f %%", pourcentage), 10, 72);
     }
-
 }
