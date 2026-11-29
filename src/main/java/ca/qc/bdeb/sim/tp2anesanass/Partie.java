@@ -22,6 +22,7 @@ public class Partie {
     private final ArrayList<PoissonEnnemi> poissons = new ArrayList<>();
     private final ArrayList<Projectile> projectiles = new ArrayList<>();
     private final ArrayList<Decor> decors = new ArrayList<>();
+    private Baril baril;
     private Camera camera;
 
     private int numeroNiveau;
@@ -45,6 +46,7 @@ public class Partie {
 
         couleurFond = Color.hsb(Hasard.entre(190, 270), 0.84, 1.0);
         camera = new Camera();
+        baril = new Baril();
         poissons.clear();
         projectiles.clear();
         creerDecors();
@@ -95,6 +97,7 @@ public class Partie {
         }
 
         faireApparaitrePoissons(deltaTemps);
+        baril.update(deltaTemps);
 
         for (PoissonEnnemi poisson : poissons) {
             poisson.update(deltaTemps);
@@ -155,6 +158,10 @@ public class Partie {
                 if (gontrand.getVies() <= 0) {
                     perdue = true;
                 }
+                if (!baril.estOuvert() && gontrand.enCollisionAvec(baril)) {
+                    baril.ouvrir();
+                    gontrand.setTypeProjectile(TypeProjectile.auHasardSauf(gontrand.getTypeProjectile()));
+                }
             }
         }
     }
@@ -170,6 +177,7 @@ public class Partie {
 
     private ArrayList<ObjetDuJeu> objetsAvecCollisions() {
         ArrayList<ObjetDuJeu> objets = new ArrayList<>();
+        objets.add(baril);
         objets.addAll(poissons);
         objets.addAll(projectiles);
         objets.add(gontrand);
