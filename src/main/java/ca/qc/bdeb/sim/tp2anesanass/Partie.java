@@ -103,7 +103,7 @@ public class Partie {
             poisson.update(deltaTemps);
         }
         for (Projectile projectile : projectiles) {
-            projectile.update(deltaTemps);
+            projectile.update(deltaTemps, poissons);
         }
 
         gererCollisions();
@@ -125,6 +125,9 @@ public class Partie {
         }
         if (Input.vientDEtreAppuyee(KeyCode.W)) {
             gontrand.setTypeProjectile(TypeProjectile.HIPPOCAMPES);
+        }
+        if (Input.vientDEtreAppuyee(KeyCode.E)) {
+            gontrand.setTypeProjectile(TypeProjectile.SARDINES);
         }
 
         if (Input.vientDEtreAppuyee(KeyCode.R) && !perdue) {

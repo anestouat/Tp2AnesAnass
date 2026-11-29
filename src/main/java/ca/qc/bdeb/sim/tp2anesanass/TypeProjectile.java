@@ -1,5 +1,4 @@
 package ca.qc.bdeb.sim.tp2anesanass;
-
 import javafx.geometry.Point2D;
 import javafx.scene.image.Image;
 
@@ -8,7 +7,8 @@ import java.util.ArrayList;
 
 public enum TypeProjectile {
     ETOILE("etoile.png"),
-    HIPPOCAMPES("hippocampe.png");
+    HIPPOCAMPES("hippocampe.png"),
+    SARDINES("sardines.png");
 
 
     private final Image icone;
@@ -32,6 +32,7 @@ public enum TypeProjectile {
                     projectiles.add(new Hippocampe(centre));
                 }
             }
+            case SARDINES -> projectiles.add(new BoiteSardines(centre));
         }
 
         return projectiles;
