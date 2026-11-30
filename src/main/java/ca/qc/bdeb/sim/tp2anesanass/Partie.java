@@ -17,6 +17,7 @@ public class Partie {
     private static final double DUREE_TEXTE_NIVEAU = 4;
     private static final double DUREE_FIN_PARTIE = 3;
     private static final double LARGEUR_BARRE_VIE = 150;
+    private static final double ESPACE_GRILLE_CHAMP = 50;
 
     private final Gontrand gontrand = new Gontrand();
     private final ArrayList<PoissonEnnemi> poissons = new ArrayList<>();
@@ -34,6 +35,7 @@ public class Partie {
     private double tempsDepuisDefaite = 0;
     private boolean enPause = false;
     private boolean modeDebug = false;
+    private boolean afficherChamp = false; // touche F
 
     public Partie() {
         commencerNiveau(1);
@@ -119,6 +121,9 @@ public class Partie {
         if (Input.vientDEtreAppuyee(KeyCode.D)) {
             modeDebug = !modeDebug;
         }
+        if (Input.vientDEtreAppuyee(KeyCode.F)) {
+            afficherChamp = !afficherChamp;
+        }
 
         if (Input.vientDEtreAppuyee(KeyCode.Q)) {
             gontrand.setTypeProjectile(TypeProjectile.ETOILE);
@@ -197,6 +202,9 @@ public class Partie {
         for (ObjetDuJeu objet : objetsAvecCollisions()) {
             objet.draw(context, camera);
         }
+        if (afficherChamp) {
+            dessinerChampElectrique(context);
+        }
 
         if (modeDebug) {
             dessinerDebug(context);
@@ -257,5 +265,28 @@ public class Partie {
         context.fillText("Poissons : " + poissons.size(), 10, 40);
         context.fillText("Projectiles : " + projectiles.size(), 10, 56);
         context.fillText(String.format("Position : %.1f %%", pourcentage), 10, 72);
+    }
+
+    private void dessinerChampElectrique(GraphicsContext context) {
+        for (double x = 0; x < LARGEUR_NIVEAU; x += ESPACE_GRILLE_CHAMP) {
+            for (double y = 0; y < MainJavaFX.HAUTEUR; y += ESPACE_GRILLE_CHAMP) {
+                Point2D positionMonde = new Point2D(x, y);
+
+                if (camera.estVisible(positionMonde)) {
+                    Point2D champ = BoiteSardines.champElectrique(poissons, positionMonde);
+                    UtilitairesDessins.dessinerVecteurForce(
+                            camera.coordoEcran(positionMonde), champ, context);
+                }
+            }
+        }
+
+        for (Projectile projectile : projectiles) {
+            if (projectile instanceof BoiteSardines) {
+                UtilitairesDessins.dessinerVecteurForce(
+                        camera.coordoEcran(projectile.getCentre()),
+                        projectile.getAcceleration(),
+                        context);
+            }
+        }
     }
 }
